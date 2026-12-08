@@ -375,6 +375,15 @@ actual it reads past the end, so the parameter holds the bytes that follow
 to 8 characters, with no 0X and without the length test that the
 assignment `n := s` makes: `Assign(long)`, last, stops with that test's
 `Halt(-2)`."""),
+
+69: ("A procedure marked read-only compiles to C that gcc rejects",
+"""voc takes the read-only export mark `-` on a procedure, plain or
+type-bound (`PROCEDURE P-;`), which Oberon-2 allows only on a variable or
+a record field. The symbol file then exports the procedure as if it were
+marked `*`, but the C that voc writes declares the function `export` and
+defines it `static`, so gcc rejects the module and voc stops with
+`Halt(1)`: the error is gcc's, about the C, with no pointer to the
+`-`."""),
 }
 
 # Series numbers each patch needs applied first, for its code to apply or work.

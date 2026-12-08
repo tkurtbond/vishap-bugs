@@ -1,0 +1,100 @@
+From 9a42ff9424f72e61379e33611fa0ede185c0f351 Mon Sep 17 00:00:00 2001
+From: "T. Kurt Bond" <tkurtbond@gmail.com>
+Date: Mon, 7 Dec 2026 20:00:01 -0500
+Subject: [PATCH 69/69] A procedure cannot be marked read-only
+
+Oberon-2 allows the read-only mark "-" only on a variable or a record
+field (4: "Variables and record fields marked with "-" in their
+declaration are read-only"), but CheckMark took it after any identifier.
+On a procedure, plain or type-bound, OPC then declared the C function
+export and defined it static, and gcc rejected the module. CheckMark now
+takes whether the mark is a procedure's, and "-" there is err 47,
+illegally marked identifier, as a mark inside a procedure already is.
+
+On a constant or a type "-" stays a plain export, as voc has always
+taken it: its own Platform (StdIn-, StdOut-, StdErr-) and Heap (Module-,
+ModuleDesc- and others) are written so.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/compiler/OPP.Mod | 20 ++++++++++++--------
+ 1 file changed, 12 insertions(+), 8 deletions(-)
+
+diff --git a/src/compiler/OPP.Mod b/src/compiler/OPP.Mod
+index 6e6aa3df..90dc76a2 100644
+--- a/src/compiler/OPP.Mod
++++ b/src/compiler/OPP.Mod
+@@ -66,10 +66,14 @@
+     END
+   END ConstExpression;
+ 
+-  PROCEDURE CheckMark(VAR vis: SHORTINT);
++  PROCEDURE CheckMark(VAR vis: SHORTINT; procedure: BOOLEAN);
++    (* procedure: the mark is a procedure's, which cannot be read-only
++       (Oberon-2, 4, allows "-" only on a variable or a record field; voc
++       also takes it on a constant or a type, as a plain export, and its
++       own Platform and Heap use it so) *)
+   BEGIN OPS.Get(sym);
+     IF (sym = OPS.times) OR (sym = OPS.minus) THEN
+-      IF level > 0 THEN err(47) END ;
++      IF (level > 0) OR (sym = OPS.minus) & procedure THEN err(47) END ;
+       IF sym = OPS.times THEN vis := OPT.external ELSE vis := OPT.externalR END ;
+       OPS.Get(sym)
+     ELSE vis := OPT.internal
+@@ -121,7 +125,7 @@
+               OPT.FindField(OPS.name, typ^.BaseTyp, fld);
+               IF fld # NIL THEN err(1) END
+             END ;
+-            OPT.Insert(OPS.name, fld); CheckMark(fld^.vis);
++            OPT.Insert(OPS.name, fld); CheckMark(fld^.vis, FALSE);
+             fld^.mode := OPT.Fld; fld^.link := NIL; fld^.typ := OPT.undftyp;
+             IF first = NIL THEN first := fld END ;
+             IF last = NIL THEN typ^.link := fld ELSE last^.link := fld END ;
+@@ -623,7 +627,7 @@                   IF y^.class = OPT.Nderef THEN y := y^.left END ;  (* y = recor
+       IF level > 0 THEN err(73) END ;
+       Receiver(objMode, objName, objTyp, recTyp);
+       IF sym = OPS.ident THEN
+-        name := OPS.name; CheckMark(vis);
++        name := OPS.name; CheckMark(vis, TRUE);
+         OPT.FindField(name, recTyp, fwd);
+         OPT.FindField(name, recTyp^.BaseTyp, baseProc);
+         IF (baseProc # NIL) & (baseProc^.mode # OPT.TProc) THEN baseProc := NIL END ;
+@@ -669,7 +673,7 @@                   IF y^.class = OPT.Nderef THEN y := y^.left END ;  (* y = recor
+     END ;
+     IF sym = OPS.lparen THEN TProcDecl
+     ELSIF sym = OPS.ident THEN OPT.Find(fwd);
+-      name := OPS.name; CheckMark(vis);
++      name := OPS.name; CheckMark(vis, TRUE);
+       IF (vis # OPT.internal) & (mode = OPT.LProc) THEN mode := OPT.XProc END ;
+       IF (fwd # NIL) & ((fwd^.mnolev # level) OR (fwd^.mode = OPT.SProc)) THEN fwd := NIL END ;
+       IF (fwd # NIL) & (fwd^.mode IN {OPT.LProc, OPT.XProc}) & ~(OPT.hasBody IN fwd^.conval^.setval) THEN
+@@ -928,7 +932,7 @@                   IF y^.class = OPT.Nderef THEN y := y^.left END ;  (* y = recor
+       IF sym = OPS.const THEN
+         OPS.Get(sym);
+         WHILE sym = OPS.ident DO
+-          OPT.Insert(OPS.name, obj); CheckMark(obj^.vis);
++          OPT.Insert(OPS.name, obj); CheckMark(obj^.vis, FALSE);
+           obj^.typ := OPT.sinttyp; obj^.mode := OPT.Var;  (* OPT.Var to avoid recursive definition *)
+           IF sym = OPS.eql THEN
+             OPS.Get(sym); ConstExpression(x)
+@@ -944,7 +948,7 @@                   IF y^.class = OPT.Nderef THEN y := y^.left END ;  (* y = recor
+         OPS.Get(sym);
+         WHILE sym = OPS.ident DO
+           OPT.Insert(OPS.name, obj); obj^.mode := OPT.Typ; obj^.typ := OPT.undftyp;
+-          CheckMark(obj^.vis);
++          CheckMark(obj^.vis, FALSE);
+           IF sym = OPS.eql THEN
+             IF (obj^.name = "SHORTINT") OR
+                (obj^.name = "INTEGER") OR
+@@ -977,7 +981,7 @@                   IF y^.class = OPT.Nderef THEN y := y^.left END ;  (* y = recor
+         WHILE sym = OPS.ident DO
+           LOOP
+             IF sym = OPS.ident THEN
+-              OPT.Insert(OPS.name, obj); CheckMark(obj^.vis);
++              OPT.Insert(OPS.name, obj); CheckMark(obj^.vis, FALSE);
+               obj^.mode := OPT.Var; obj^.link := NIL; obj^.leaf := obj^.vis = OPT.internal; obj^.typ := OPT.undftyp;
+               IF first = NIL THEN first := obj END ;
+               IF last = NIL THEN OPT.topScope^.scope := obj ELSE last^.link := obj END ;
+-- 
+2.55.0
+

@@ -125,10 +125,12 @@ without it.
 66. [04] - real literals near the top of the range are "number too large".
 67. [40] - real literals below the smallest normal number are "number too
     large".
+68. [69] - a procedure marked read-only (`PROCEDURE P-`) is taken, and gcc
+    rejects the C written for it, with no word of the mark.
 
 ## 7. Documentation
 
-68. [37] - `Features.md` says `SET` has 64 bits under `-OC`.
+69. [37] - `Features.md` says `SET` has 64 bits under `-OC`.
 
 [01]: issues/01-entier-64.md
 [02]: issues/02-real-literal-rounding.md
@@ -198,3 +200,4 @@ without it.
 [66]: issues/66-texts-scan-rounding.md
 [67]: issues/67-ethreals-word-offsets.md
 [68]: issues/68-array-value-parameter.md
+[69]: issues/69-read-only-mark.md

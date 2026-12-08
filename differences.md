@@ -154,9 +154,17 @@ characters is 32767.
 number is 0 and leaves `Math.err` alone, where `Math.exp` reports
 `Underflow`.
 
+**D24. A constant or a type marked read-only is exported.** Oberon-2
+allows the mark `-` only on a variable or a record field (section 4), but
+voc takes it after a constant's or a type's name too, as a plain export,
+the same as `*`: its own `Platform` declares `StdIn- = 0`, `StdOut-` and
+`StdErr-`, `Heap` the types `ModuleName-`, `Module-`, `ModuleDesc-`,
+`Cmd-` and others, and the test coordinator's `IP` the constant
+`FDcount-`. (On a procedure the mark is the bug of issue 69.)
+
 ## Not built
 
-**D24. ethReals.ExpoL's 64-bit branch.** When `LONGINT` has 8 bytes,
+**D25. ethReals.ExpoL's 64-bit branch.** When `LONGINT` has 8 bytes,
 `ethReals.ExpoL` returns `ASH(SYSTEM.VAL(LONGINT, x), -50) MOD 256`, where
 the exponent is `ASH(..., -52) MOD 2048`. That branch is taken only under
 `-OC`, and `make all` builds the s3 library, `ethReals` with it, only for
