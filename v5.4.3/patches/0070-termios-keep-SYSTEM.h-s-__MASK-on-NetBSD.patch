@@ -1,0 +1,43 @@
+From a35b4cd12162b10c6cd8f35152bc5b392648ca51 Mon Sep 17 00:00:00 2001
+From: "T. Kurt Bond" <tkurtbond@gmail.com>
+Date: Tue, 8 Dec 2026 20:47:27 -0500
+Subject: [PATCH] termios: keep SYSTEM.h's __MASK on NetBSD
+
+On NetBSD, <sys/cdefs.h> defines a one-argument macro __MASK(__n) with
+no #ifndef around it. voc's generated termios.h does #include_next
+<termios.h>, libc's <termios.h> includes <sys/ansi.h>, and that reaches
+<sys/cdefs.h> after SYSTEM.h has defined voc's two-argument __MASK(x, m),
+the code OPC writes for x MOD 2^k with k constant. NetBSD's definition
+replaces voc's, and gcc rejects any such MOD in a module that imports
+termios: "macro "__MASK" passed 2 arguments, but takes just 1". make
+stops at src/tools/none (none.c's Col, PosAtCol and ToTerminal).
+
+termios's header now undefines __MASK after the include and defines
+SYSTEM.h's again, so a module that imports termios sees voc's __MASK.
+Another libc header reaching <sys/cdefs.h> for the first time after
+SYSTEM.h would do the same; a name of voc's own for the macro, in OPC
+and SYSTEM.h, would end that too.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/library/terminal/termios.Mod | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/src/library/terminal/termios.Mod b/src/library/terminal/termios.Mod
+index 1cade05..0b1b3bf 100644
+--- a/src/library/terminal/termios.Mod
++++ b/src/library/terminal/termios.Mod
+@@ -12,6 +12,10 @@
+      first. Forward from the header, not from the module's C source. *)
+   PROCEDURE -ANativeHeader* '#ifdef termios__h';
+   PROCEDURE -ANativeHeader1* '#include_next <termios.h>';
++  (* NetBSD's <sys/cdefs.h>, which libc's <termios.h> includes, defines a
++     one-argument __MASK of its own over SYSTEM.h's. Put SYSTEM.h's back. *)
++  PROCEDURE -ANativeHeader1a* '#undef __MASK';
++  PROCEDURE -ANativeHeader1b* '#define __MASK(x, m) ((x)&~(m))';
+   PROCEDURE -ANativeHeader2* '#endif';
+ 
+   PROCEDURE Finalize(obj: SYSTEM.PTR);
+-- 
+2.55.0
+

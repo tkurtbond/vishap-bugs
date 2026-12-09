@@ -11,6 +11,22 @@ reproducer, and has a fix of its own, one commit to a patch.
 
 Nothing here has been submitted to voc's repository.
 
+## The voc version these were found with
+
+Every bug here was found with the voc that Peaseblossom used until
+2026-12-08: "Oberon-2 compiler v2.1.0 [2026/09/18]", built from `master`
+at commit `552eade0` ("oocProgramArgs compatibility library. two
+examples."). The patches are made against `9701249a`, two commits later
+on `master` (see "Applying the patches"). On 2026-12-08 Peaseblossom moved
+to voc's release 5.4.3 ("v5.4.3 [2026/12/08]"). The issues have not been
+checked against 5.4.3 one by one, so some may be fixed there, and a
+reproducer may print something else there. One is known to be fixed in
+5.4.3: issue 14, the collector missing a pointer held only in a callee-saved
+register.
+
+The exception is issue 70, under `v5.4.3/`, found in 5.4.3 itself (see
+"Found in voc 5.4.3" below).
+
 ## Layout
 
 - `issues/NN-name.md`: the issue text. The first line is the title, and the
@@ -27,6 +43,20 @@ Nothing here has been submitted to voc's repository.
 - `notes/NN-name/`: longer accounts of two of the bugs, 13 and 14.
 - `tools/`: what produced and checked all of the above, described in
   "Reproducing the results" below.
+- `v5.4.3/`: what was found in voc's release 5.4.3, in the same layout
+  (see "Found in voc 5.4.3").
+
+## Found in voc 5.4.3
+
+`v5.4.3/` holds what was found in release 5.4.3 (tag `v5.4.3`, commit
+`2549e4b`), laid out as the rest (`issues/`, `reproducers/`, `patches/`),
+with its patches made against that tag rather than `9701249a`. It is
+written by hand, not by `tools/gen.py`, and is not in the tables below.
+
+- 70: [On NetBSD, x MOD 2^k does not compile in a module that imports
+  termios](v5.4.3/issues/70-netbsd-termios-mask.md). NetBSD's
+  `<sys/cdefs.h>` replaces SYSTEM.h's `__MASK`, and voc 5.4.3 does not
+  build there (`src/tools/none`).
 
 ## Applying the patches
 
