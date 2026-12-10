@@ -22,10 +22,13 @@ to voc's release 5.4.3 ("v5.4.3 [2026/12/08]"). The issues have not been
 checked against 5.4.3 one by one, so some may be fixed there, and a
 reproducer may print something else there. One is known to be fixed in
 5.4.3: issue 14, the collector missing a pointer held only in a callee-saved
-register.
+register. Two are known to be still there: issue 07, DIV and MOD near MIN
+or MAX, written up again for 5.4.3 as issue 71; and issue 24, where an
+importer can't pass a HUGEINT variable to an exported VAR HUGEINT
+parameter.
 
-The exception is issue 70, under `v5.4.3/`, found in 5.4.3 itself (see
-"Found in voc 5.4.3" below).
+The exceptions are issues 70 and 71, under `v5.4.3/`, found in 5.4.3
+itself (see "Found in voc 5.4.3" below).
 
 ## Layout
 
@@ -57,6 +60,10 @@ written by hand, not by `tools/gen.py`, and is not in the tables below.
   termios](v5.4.3/issues/70-netbsd-termios-mask.md). NetBSD's
   `<sys/cdefs.h>` replaces SYSTEM.h's `__MASK`, and voc 5.4.3 does not
   build there (`src/tools/none`).
+- 71: [DIV and MOD still give wrong results for a 64-bit dividend near MIN
+  or MAX in 5.4.3](v5.4.3/issues/71-div-mod-overflow.md). This is issue 07,
+  unchanged in 5.4.3: `MIN(HUGEINT) DIV 10` is positive. Patch 0007 applies
+  to `v5.4.3` as it is, as patch 0071.
 
 ## Applying the patches
 
